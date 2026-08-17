@@ -1,0 +1,1335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Queue Desk — Customer Service CRM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#16202A;
+    --ink-soft:#212D3A;
+    --paper:#F4F2ED;
+    --panel:#FFFFFF;
+    --line:#E1DCCF;
+    --line-soft:#EDE9DC;
+    --text:#1E2530;
+    --text-muted:#6B7280;
+    --teal:#2F6F6B;
+    --teal-soft:#E4EFEE;
+    --amber:#C6842A;
+    --amber-soft:#F7EBD8;
+    --rust:#B1442F;
+    --rust-soft:#F5E1DB;
+    --green:#4C7A5E;
+    --green-soft:#E5EEE8;
+    --slate:#5B6472;
+    --slate-soft:#EAEAE5;
+    --radius:10px;
+    --shadow: 0 1px 2px rgba(22,32,42,0.06), 0 8px 24px rgba(22,32,42,0.06);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--text);
+    font-family:'Inter',system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  h1,h2,h3,.display{font-family:'Space Grotesk',sans-serif;}
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  ::selection{background:var(--teal);color:#fff;}
+  :focus-visible{outline:2px solid var(--teal);outline-offset:2px;}
+  button{font-family:inherit;cursor:pointer;}
+  input,textarea,select{font-family:inherit;}
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.001ms !important; transition-duration:0.001ms !important;}
+  }
+
+  /* ---------- Header ---------- */
+  .topbar{
+    background:var(--ink);
+    color:#EDEAE0;
+    padding:16px 28px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:14px;
+    border-bottom:1px solid #0E151C;
+  }
+  .brand{display:flex;align-items:center;gap:10px;}
+  .brand-mark{
+    width:30px;height:30px;border-radius:7px;
+    background:linear-gradient(155deg, var(--teal), #1E4B48);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Space Grotesk',sans-serif;font-weight:700;color:#EDEAE0;font-size:15px;
+    flex-shrink:0;
+  }
+  .brand-text{font-size:17px;font-weight:600;letter-spacing:0.2px;}
+  .brand-sub{font-size:11px;color:#9AA4AE;letter-spacing:0.4px;text-transform:uppercase;margin-top:1px;}
+
+  .stat-row{display:flex;gap:10px;flex-wrap:wrap;}
+  .stat-pill{
+    background:var(--ink-soft);
+    border:1px solid #2A3947;
+    border-radius:20px;
+    padding:6px 14px;
+    display:flex;align-items:center;gap:7px;
+    font-size:12.5px;color:#C9D1D9;
+  }
+  .stat-pill b{font-family:'IBM Plex Mono',monospace;color:#fff;font-weight:600;}
+  .dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+  .dot.new{background:var(--teal);}
+  .dot.esc{background:var(--rust);animation:pulse 1.8s infinite;}
+  .dot.res{background:var(--green);}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.35;}}
+
+  .agent-field{
+    display:flex;align-items:center;gap:8px;
+    background:var(--ink-soft);
+    border:1px solid #2A3947;
+    border-radius:20px;
+    padding:5px 6px 5px 14px;
+  }
+  .agent-field label{font-size:11.5px;color:#9AA4AE;white-space:nowrap;}
+  .agent-field input{
+    background:transparent;border:none;color:#fff;font-size:13px;
+    width:110px;padding:4px 8px;border-radius:14px;
+  }
+  .agent-field input:focus{background:#0F171F;outline:none;}
+
+  /* ---------- Queue strip (signature element) ---------- */
+  .queue-strip{
+    background:var(--ink);
+    padding:0 28px 14px;
+    display:flex;gap:10px;overflow-x:auto;
+    border-bottom:1px solid #0E151C;
+  }
+  .queue-strip::-webkit-scrollbar{height:6px;}
+  .queue-strip::-webkit-scrollbar-thumb{background:#2A3947;border-radius:3px;}
+  .queue-empty{color:#7C8794;font-size:12.5px;padding:8px 0;}
+  .queue-chip{
+    flex:0 0 auto;
+    background:#1B2733;
+    border:1px solid #2A3947;
+    border-left:3px solid var(--slate);
+    border-radius:8px;
+    padding:8px 12px;
+    min-width:168px;
+    cursor:pointer;
+    transition:transform .12s ease, border-color .12s ease;
+  }
+  .queue-chip:hover{transform:translateY(-1px); border-color:#3E5262;}
+  .queue-chip.p-high{border-left-color:var(--rust);}
+  .queue-chip.p-medium{border-left-color:var(--amber);}
+  .queue-chip.p-low{border-left-color:var(--teal);}
+  .queue-chip-name{color:#EDEAE0;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;}
+  .queue-chip-meta{color:#8B95A1;font-size:11px;margin-top:2px;font-family:'IBM Plex Mono',monospace;}
+
+  /* ---------- Layout ---------- */
+  .layout{
+    display:grid;
+    grid-template-columns:250px 1fr;
+    gap:0;
+    min-height:calc(100vh - 128px);
+  }
+  @media (max-width:880px){
+    .layout{grid-template-columns:1fr;}
+    .sidebar{border-right:none;border-bottom:1px solid var(--line);}
+  }
+
+  .sidebar{
+    background:var(--panel);
+    border-right:1px solid var(--line);
+    padding:22px 18px;
+  }
+  .sidebar h3{
+    font-size:11.5px;text-transform:uppercase;letter-spacing:0.6px;
+    color:var(--text-muted);margin:18px 0 10px;font-weight:600;
+  }
+  .sidebar h3:first-child{margin-top:0;}
+  .new-btn{
+    width:100%;
+    background:var(--teal);color:#fff;border:none;border-radius:8px;
+    padding:11px 14px;font-size:13.5px;font-weight:600;
+    display:flex;align-items:center;justify-content:center;gap:7px;
+    transition:background .12s ease;
+  }
+  .new-btn:hover{background:#265B58;}
+  .new-order-btn{
+    width:100%;background:var(--panel);color:var(--ink);
+    border:1px solid var(--line);border-radius:8px;
+    padding:11px 14px;font-size:13.5px;font-weight:600;margin-top:8px;
+    display:flex;align-items:center;justify-content:center;gap:7px;
+    transition:background .12s ease, border-color .12s ease;
+  }
+  .new-order-btn:hover{background:var(--slate-soft);border-color:var(--slate);}
+  .search-input{
+    width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:8px;
+    font-size:13.5px;background:var(--paper);color:var(--text);
+  }
+  .search-input:focus{outline:2px solid var(--teal);outline-offset:1px;background:#fff;}
+  .filter-btn{
+    display:flex;align-items:center;justify-content:space-between;
+    width:100%;padding:8px 10px;border-radius:7px;border:none;background:transparent;
+    font-size:13px;color:var(--text);margin-bottom:2px;
+    transition:background .1s ease;
+  }
+  .filter-btn:hover{background:var(--slate-soft);}
+  .filter-btn.active{background:var(--teal-soft);color:var(--teal);font-weight:600;}
+  .filter-count{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text-muted);
+    background:var(--paper);border-radius:10px;padding:1px 7px;
+  }
+  .filter-btn.active .filter-count{background:#fff;color:var(--teal);}
+  .tag-chip-row{display:flex;flex-wrap:wrap;gap:6px;}
+  .tag-toggle{
+    border:1px solid var(--line);background:var(--panel);border-radius:20px;
+    padding:4px 11px;font-size:12px;color:var(--text-muted);
+  }
+  .tag-toggle.active{background:var(--ink);color:#EDEAE0;border-color:var(--ink);}
+
+  /* ---------- Main list ---------- */
+  .main{padding:22px 28px 60px;}
+  .main-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:8px;}
+  .main-head h2{font-size:19px;margin:0;font-weight:600;}
+  .main-head span{font-size:12.5px;color:var(--text-muted);}
+
+  .card-list{display:flex;flex-direction:column;gap:10px;}
+  .empty-state{
+    background:var(--panel);border:1px dashed var(--line);border-radius:var(--radius);
+    padding:44px 20px;text-align:center;color:var(--text-muted);font-size:13.5px;
+  }
+  .empty-state b{display:block;color:var(--text);font-size:15px;margin-bottom:5px;font-family:'Space Grotesk',sans-serif;}
+
+  .cust-card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-left:4px solid var(--slate);
+    border-radius:var(--radius);
+    padding:14px 16px;
+    display:flex;align-items:center;gap:14px;
+    cursor:pointer;
+    box-shadow:var(--shadow);
+    transition:border-color .12s ease, transform .12s ease;
+  }
+  .cust-card:hover{transform:translateY(-1px);}
+  .cust-card.p-high{border-left-color:var(--rust);}
+  .cust-card.p-medium{border-left-color:var(--amber);}
+  .cust-card.p-low{border-left-color:var(--teal);}
+
+  .cust-avatar{
+    width:38px;height:38px;border-radius:50%;
+    background:var(--ink);color:#EDEAE0;
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:14px;
+    flex-shrink:0;
+  }
+  .cust-main{flex:1;min-width:0;}
+  .cust-name-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;}
+  .cust-name{font-weight:600;font-size:14.5px;}
+  .cust-id{color:var(--text-muted);font-size:11.5px;}
+  .cust-meta{color:var(--text-muted);font-size:12.5px;margin-top:3px;display:flex;gap:14px;flex-wrap:wrap;}
+  .cust-tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;}
+  .tag{
+    font-size:10.5px;padding:2px 8px;border-radius:20px;
+    background:var(--slate-soft);color:var(--slate);font-weight:600;letter-spacing:0.2px;
+  }
+  .badge{
+    font-size:11px;font-weight:600;padding:4px 10px;border-radius:20px;white-space:nowrap;
+  }
+  .badge.status-new{background:var(--teal-soft);color:var(--teal);}
+  .badge.status-progress{background:var(--amber-soft);color:var(--amber);}
+  .badge.status-escalated{background:var(--rust-soft);color:var(--rust);}
+  .badge.status-resolved{background:var(--green-soft);color:var(--green);}
+  .cust-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0;}
+  .cust-last{font-size:11px;color:var(--text-muted);font-family:'IBM Plex Mono',monospace;}
+  .quick-order-btn{
+    background:var(--teal-soft);color:var(--teal);border:1px solid transparent;border-radius:7px;
+    padding:6px 10px;font-size:11.5px;font-weight:600;white-space:nowrap;
+    display:flex;align-items:center;gap:5px;
+  }
+  .quick-order-btn:hover{background:var(--teal);color:#fff;}
+
+  /* ---------- Drawer ---------- */
+  .overlay{
+    position:fixed;inset:0;background:rgba(22,32,42,0.35);
+    opacity:0;pointer-events:none;transition:opacity .18s ease;
+    z-index:40;
+  }
+  .overlay.open{opacity:1;pointer-events:auto;}
+  .drawer{
+    position:fixed;top:0;right:0;height:100vh;width:min(460px,100vw);
+    background:var(--panel);
+    box-shadow:-8px 0 30px rgba(22,32,42,0.18);
+    transform:translateX(100%);
+    transition:transform .22s ease;
+    z-index:41;
+    display:flex;flex-direction:column;
+  }
+  .drawer.open{transform:translateX(0);}
+  .drawer-head{
+    padding:18px 20px;border-bottom:1px solid var(--line);
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    background:var(--ink);color:#EDEAE0;
+  }
+  .drawer-head h3{margin:0;font-size:16px;}
+  .close-btn{
+    background:transparent;border:1px solid #2A3947;color:#EDEAE0;
+    border-radius:7px;width:30px;height:30px;font-size:15px;line-height:1;
+  }
+  .close-btn:hover{background:#212D3A;}
+  .drawer-body{padding:18px 20px;overflow-y:auto;flex:1;}
+  .field-row{display:flex;gap:10px;}
+  .field{margin-bottom:14px;flex:1;}
+  .field label{display:block;font-size:11.5px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.4px;margin-bottom:5px;font-weight:600;}
+  .field input,.field select,.field textarea{
+    width:100%;border:1px solid var(--line);border-radius:7px;padding:9px 10px;
+    font-size:13.5px;color:var(--text);background:var(--paper);
+  }
+  .field input:focus,.field select:focus,.field textarea:focus{outline:2px solid var(--teal);outline-offset:1px;background:#fff;}
+  .field textarea{resize:vertical;min-height:64px;}
+
+  .seg-row{display:flex;gap:6px;flex-wrap:wrap;}
+  .seg-btn{
+    border:1px solid var(--line);background:var(--panel);border-radius:7px;
+    padding:7px 11px;font-size:12.5px;color:var(--text-muted);font-weight:600;
+  }
+  .seg-btn.sel-new.on{background:var(--teal-soft);color:var(--teal);border-color:var(--teal);}
+  .seg-btn.sel-progress.on{background:var(--amber-soft);color:var(--amber);border-color:var(--amber);}
+  .seg-btn.sel-escalated.on{background:var(--rust-soft);color:var(--rust);border-color:var(--rust);}
+  .seg-btn.sel-resolved.on{background:var(--green-soft);color:var(--green);border-color:var(--green);}
+  .seg-btn.sel-low.on{background:var(--teal-soft);color:var(--teal);border-color:var(--teal);}
+  .seg-btn.sel-medium.on{background:var(--amber-soft);color:var(--amber);border-color:var(--amber);}
+  .seg-btn.sel-high.on{background:var(--rust-soft);color:var(--rust);border-color:var(--rust);}
+  .seg-btn.on{background:var(--ink);color:#fff;border-color:var(--ink);}
+
+  .section-title{
+    font-size:11.5px;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-muted);
+    font-weight:600;margin:22px 0 10px;
+  }
+  .timeline{display:flex;flex-direction:column;gap:10px;}
+  .note-item{
+    background:var(--paper);border:1px solid var(--line-soft);border-radius:8px;padding:10px 12px;
+  }
+  .note-head{display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-bottom:5px;}
+  .note-agent{font-weight:600;color:var(--text);}
+  .note-body{font-size:13px;line-height:1.45;white-space:pre-wrap;}
+  .note-empty{font-size:12.5px;color:var(--text-muted);padding:10px 0;}
+
+  .order-builder{background:var(--paper);border:1px solid var(--line-soft);border-radius:8px;padding:10px 12px 12px;}
+  .order-line-row{display:flex;gap:6px;align-items:flex-end;margin-bottom:8px;}
+  .order-line-row .mini-field{flex:1;}
+  .order-line-row .mini-field.qty{flex:0 0 54px;}
+  .order-line-row .mini-field.price{flex:0 0 78px;}
+  .order-line-row label{display:block;font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.3px;margin-bottom:4px;font-weight:600;}
+  .order-line-row input{width:100%;border:1px solid var(--line);border-radius:6px;padding:7px 8px;font-size:12.5px;background:var(--panel);color:var(--text);}
+  .order-line-row input:focus{outline:2px solid var(--teal);outline-offset:1px;}
+  .qty-per-tap-row{
+    display:flex;align-items:center;gap:8px;margin-bottom:10px;
+  }
+  .qty-per-tap-row label{font-size:11.5px;color:var(--text-muted);font-weight:600;}
+  .qty-per-tap-row input{
+    width:64px;border:1px solid var(--line);border-radius:6px;padding:6px 8px;
+    font-size:12.5px;background:var(--panel);color:var(--text);
+  }
+  .qty-per-tap-row input:focus{outline:2px solid var(--teal);outline-offset:1px;}
+  .add-line-btn{
+    flex:0 0 auto;background:var(--panel);border:1px solid var(--line);color:var(--teal);
+    border-radius:6px;padding:7px 12px;font-size:12px;font-weight:600;white-space:nowrap;
+  }
+  .add-line-btn:hover{background:var(--teal-soft);}
+  .draft-lines{display:flex;flex-direction:column;gap:5px;margin-bottom:2px;}
+  .draft-line-item{
+    display:flex;flex-direction:column;gap:4px;
+    background:var(--panel);border:1px solid var(--line-soft);border-radius:6px;
+    padding:7px 10px;font-size:12.5px;
+  }
+  .dl-top{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+  .dl-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  .draft-line-item span.dl-name{font-weight:600;}
+  .draft-line-item span.dl-meta{color:var(--text-muted);font-family:'IBM Plex Mono',monospace;font-size:11.5px;}
+  .dl-disc-label{
+    font-size:10.5px;color:var(--text-muted);display:flex;align-items:center;gap:4px;font-weight:600;
+  }
+  .dl-disc-input{
+    width:44px;border:1px solid var(--line);border-radius:5px;padding:3px 5px;
+    font-size:11.5px;background:var(--paper);color:var(--text);
+  }
+  .dl-disc-input:focus{outline:2px solid var(--teal);outline-offset:1px;}
+  .dl-line-total{font-weight:700;margin-left:auto;font-family:'IBM Plex Mono',monospace;}
+  .draft-line-remove{background:transparent;border:none;color:var(--rust);font-size:15px;line-height:1;padding:2px 4px;flex-shrink:0;}
+  .order-subtotal-row{
+    display:flex;justify-content:space-between;align-items:center;
+    padding-top:9px;margin-top:6px;border-top:1px dashed var(--line);
+    font-size:13.5px;font-weight:600;
+  }
+  .order-subtotal-row span.mono{font-family:'IBM Plex Mono',monospace;}
+  .place-order-btn{
+    background:var(--teal);color:#fff;border:none;border-radius:7px;
+    padding:10px 14px;font-size:12.5px;font-weight:600;width:100%;margin-top:10px;
+  }
+  .place-order-btn:hover{background:#265B58;}
+  .place-order-btn:disabled{background:var(--slate-soft);color:var(--text-muted);cursor:not-allowed;}
+  .order-history{display:flex;flex-direction:column;gap:9px;margin-top:12px;}
+  .order-card{
+    background:var(--paper);border:1px solid var(--line-soft);border-left:3px solid var(--green);
+    border-radius:8px;padding:10px 12px;
+  }
+  .order-head{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--text-muted);margin-bottom:6px;}
+  .order-id{font-weight:600;font-family:'IBM Plex Mono',monospace;color:var(--text);}
+  .order-lines-list{font-size:12.5px;color:var(--text);margin-bottom:6px;}
+  .order-lines-list div{display:flex;justify-content:space-between;padding:2px 0;}
+  .order-lines-list .oi-meta{color:var(--text-muted);font-family:'IBM Plex Mono',monospace;font-size:11.5px;}
+  .order-address{font-size:11.5px;color:var(--text-muted);margin-bottom:7px;line-height:1.4;}
+  .order-foot{display:flex;justify-content:space-between;align-items:center;}
+  .order-total{font-weight:700;font-family:'IBM Plex Mono',monospace;}
+  .order-status-select{
+    font-size:11px;border:1px solid var(--line);border-radius:6px;padding:4px 6px;
+    background:var(--panel);color:var(--text);font-weight:600;
+  }
+  .order-empty{font-size:12.5px;color:var(--text-muted);padding:4px 0 0;}
+
+  .add-note-row{display:flex;gap:8px;margin-top:12px;}
+  .add-note-row textarea{flex:1;}
+  .icon-btn{
+    background:var(--ink);color:#fff;border:none;border-radius:7px;
+    padding:0 14px;font-size:12.5px;font-weight:600;flex-shrink:0;
+  }
+  .icon-btn:hover{background:#212D3A;}
+
+  .drawer-footer{
+    padding:14px 20px;border-top:1px solid var(--line);
+    display:flex;justify-content:space-between;gap:10px;
+  }
+  .danger-link{
+    background:transparent;border:none;color:var(--rust);font-size:12.5px;font-weight:600;padding:8px 4px;
+  }
+  .save-note{font-size:11.5px;color:var(--text-muted);align-self:center;}
+
+  .save-flash{
+    position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(10px);
+    background:var(--ink);color:#EDEAE0;padding:9px 18px;border-radius:20px;
+    font-size:12.5px;opacity:0;pointer-events:none;transition:opacity .2s ease, transform .2s ease;
+    z-index:60;box-shadow:var(--shadow);
+  }
+  .save-flash.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  .loading-state{padding:60px 20px;text-align:center;color:var(--text-muted);font-size:13px;}
+
+  /* ---------- Quick order modal ---------- */
+  .qo-overlay{
+    position:fixed;inset:0;background:rgba(22,32,42,0.4);
+    opacity:0;pointer-events:none;transition:opacity .18s ease;
+    z-index:50;
+  }
+  .qo-overlay.open{opacity:1;pointer-events:auto;}
+  .qo-modal{
+    position:fixed;top:50%;left:50%;transform:translate(-50%,-46%);
+    width:min(380px, calc(100vw - 32px));
+    background:var(--panel);border-radius:12px;overflow:hidden;
+    box-shadow:0 20px 60px rgba(22,32,42,0.28);
+    opacity:0;pointer-events:none;
+    transition:opacity .18s ease, transform .18s ease;
+    z-index:51;
+  }
+  .qo-modal.open{opacity:1;pointer-events:auto;transform:translate(-50%,-50%);}
+  .qo-head{
+    background:var(--ink);color:#EDEAE0;padding:16px 18px;
+    display:flex;justify-content:space-between;align-items:flex-start;gap:10px;
+  }
+  .qo-title{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:15px;}
+  .qo-sub{font-size:11.5px;color:#9AA4AE;margin-top:3px;font-family:'IBM Plex Mono',monospace;}
+  .qo-body{padding:16px 18px 18px;}
+  .qo-name-input{
+    background:transparent;border:none;border-bottom:1px solid #2A3947;color:#fff;
+    font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:15px;
+    padding:2px 0 5px;width:100%;margin-bottom:7px;
+  }
+  .qo-name-input:focus{outline:none;border-bottom-color:var(--teal);}
+  .qo-phone-input{
+    background:#1B2733;border:1px solid #2A3947;border-radius:6px;color:#EDEAE0;
+    font-size:12px;padding:5px 8px;width:160px;
+  }
+  .qo-phone-input:focus{outline:none;border-color:var(--teal);}
+
+  .catalog-label{
+    font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-muted);
+    font-weight:600;margin:0 0 8px;
+  }
+  .product-grid{
+    display:grid;grid-template-columns:repeat(auto-fill, minmax(78px,1fr));gap:8px;
+    margin-bottom:14px;max-height:230px;overflow-y:auto;padding:2px;
+  }
+  .catalog-empty{
+    grid-column:1/-1;font-size:12.5px;color:var(--text-muted);padding:14px 4px;text-align:center;
+  }
+  .product-tile{
+    background:var(--panel);border:1px solid var(--line-soft);border-radius:8px;
+    padding:6px;display:flex;flex-direction:column;align-items:center;gap:4px;
+    text-align:center;cursor:pointer;transition:border-color .12s ease, transform .12s ease;
+  }
+  .product-tile:hover{border-color:var(--teal);transform:translateY(-1px);}
+  .product-tile img{
+    width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;background:var(--paper);
+  }
+  .pt-name{
+    font-size:10.5px;font-weight:600;line-height:1.2;
+    max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .pt-price{font-size:10px;color:var(--text-muted);font-family:'IBM Plex Mono',monospace;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-mark">QD</div>
+    <div>
+      <div class="brand-text">Queue Desk</div>
+      <div class="brand-sub">Customer Service Console</div>
+    </div>
+  </div>
+  <div class="stat-row" id="statRow"></div>
+  <div class="agent-field">
+    <label for="agentInput">Agent</label>
+    <input id="agentInput" type="text" placeholder="your name" maxlength="24">
+  </div>
+</div>
+
+<div class="queue-strip" id="queueStrip"></div>
+
+<div class="layout">
+  <div class="sidebar">
+    <h3>Find</h3>
+    <input class="search-input" id="searchInput" type="text" placeholder="Search name, phone, order #">
+
+    <h3>Status</h3>
+    <div id="statusFilters"></div>
+
+    <h3>Ticket type</h3>
+    <div class="tag-chip-row" id="tagFilters"></div>
+
+    <h3>&nbsp;</h3>
+    <button class="new-btn" id="newBtn">+ New ticket</button>
+    <button class="new-order-btn" id="newOrderBtn">+ New order</button>
+  </div>
+
+  <div class="main">
+    <div class="main-head">
+      <h2 id="listTitle">All customers</h2>
+      <span id="listCount"></span>
+    </div>
+    <div class="card-list" id="cardList">
+      <div class="loading-state">Loading queue…</div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-head">
+    <h3 id="drawerTitle">New ticket</h3>
+    <button class="close-btn" id="closeBtn">&#10005;</button>
+  </div>
+  <div class="drawer-body">
+    <div class="field">
+      <label>Customer name</label>
+      <input id="f_name" type="text" placeholder="Jordan Alvarez">
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Phone</label>
+        <input id="f_phone" type="text" placeholder="(555) 010-2938">
+      </div>
+      <div class="field">
+        <label>Email</label>
+        <input id="f_email" type="text" placeholder="jordan@email.com">
+      </div>
+    </div>
+    <div class="field">
+      <label>Order / account #</label>
+      <input id="f_order" type="text" placeholder="ORD-48213">
+    </div>
+    <div class="field">
+      <label>Item customer is asking about</label>
+      <input id="f_item" type="text" placeholder="Wireless earbuds, model X200">
+    </div>
+
+    <div class="field">
+      <label>Status</label>
+      <div class="seg-row" id="statusSeg"></div>
+    </div>
+    <div class="field">
+      <label>Priority</label>
+      <div class="seg-row" id="prioritySeg"></div>
+    </div>
+    <div class="field">
+      <label>Ticket type</label>
+      <div class="seg-row" id="tagSeg"></div>
+    </div>
+
+    <div class="field">
+      <label>Issue summary</label>
+      <textarea id="f_summary" placeholder="What does the customer need help with?"></textarea>
+    </div>
+
+    <div id="ordersSection" style="display:none;">
+      <div class="section-title">Place an order</div>
+      <div class="order-builder">
+        <div class="catalog-label">Catalog — tap to add</div>
+        <input class="search-input" id="orderCatalogSearch" type="text" placeholder="Search items…" style="margin-bottom:8px;">
+        <div class="tag-chip-row" id="orderCategoryFilters" style="margin-bottom:8px;"></div>
+        <div class="product-grid" id="orderProductGrid"></div>
+        <div class="catalog-label">Custom item</div>
+        <div class="qty-per-tap-row">
+          <label for="ol_qtyPerTap">Qty per tap</label>
+          <input id="ol_qtyPerTap" type="number" min="1" step="1" value="1">
+        </div>
+        <div class="draft-lines" id="draftLines"></div>
+        <div class="field" style="margin:10px 0 0;">
+          <label>Shipping address</label>
+          <textarea id="orderAddress" rows="2" placeholder="Street, city, state, ZIP"></textarea>
+        </div>
+        <div class="order-subtotal-row">
+          <span>Total</span>
+          <span class="mono" id="orderSubtotal">$0.00</span>
+        </div>
+        <button type="button" class="place-order-btn" id="placeOrderBtn" disabled>Place order</button>
+      </div>
+      <div class="order-history" id="orderHistory"></div>
+    </div>
+
+    <div id="notesSection" style="display:none;">
+      <div class="section-title">Interaction history</div>
+      <div class="timeline" id="timeline"></div>
+      <div class="add-note-row">
+        <textarea id="newNoteText" placeholder="Log this interaction…" rows="2"></textarea>
+        <button class="icon-btn" id="addNoteBtn">Log note</button>
+      </div>
+    </div>
+  </div>
+  <div class="drawer-footer">
+    <button class="danger-link" id="deleteBtn" style="display:none;">Delete ticket</button>
+    <span class="save-note" id="saveNote"></span>
+    <button class="icon-btn" id="saveBtn" style="margin-left:auto;">Save changes</button>
+  </div>
+</div>
+
+<div class="save-flash" id="saveFlash"></div>
+
+<div class="qo-overlay" id="qoOverlay"></div>
+<div class="qo-modal" id="qoModal">
+  <div class="qo-head">
+    <div style="flex:1;">
+      <input id="qoCustNameInput" class="qo-name-input" type="text" placeholder="Customer name" maxlength="60">
+      <input id="qoCustPhoneInput" class="qo-phone-input" type="text" placeholder="Phone number" maxlength="24">
+      <div class="qo-sub" id="qoCustMeta"></div>
+    </div>
+    <button class="close-btn" id="qoCloseBtn">&#10005;</button>
+  </div>
+  <div class="qo-body">
+    <div class="catalog-label">Catalog — tap to add</div>
+    <input class="search-input" id="qoCatalogSearch" type="text" placeholder="Search items…" style="margin-bottom:8px;">
+    <div class="tag-chip-row" id="qoCategoryFilters" style="margin-bottom:8px;"></div>
+    <div class="product-grid" id="qoProductGrid"></div>
+    <div class="catalog-label">Custom item</div>
+    <div class="qty-per-tap-row">
+      <label for="qo_qtyPerTap">Qty per tap</label>
+      <input id="qo_qtyPerTap" type="number" min="1" step="1" value="1">
+    </div>
+    <div class="draft-lines" id="qoDraftLines"></div>
+    <div class="field" style="margin:10px 0 0;">
+      <label>Shipping address</label>
+      <textarea id="qoAddress" rows="2" placeholder="Street, city, state, ZIP"></textarea>
+    </div>
+    <div class="order-subtotal-row">
+      <span>Total</span>
+      <span class="mono" id="qoSubtotal">$0.00</span>
+    </div>
+    <button type="button" class="place-order-btn" id="qoPlaceBtn" disabled>Place order</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  const STATUSES = [
+    {id:'new', label:'New'},
+    {id:'progress', label:'In progress'},
+    {id:'escalated', label:'Escalated'},
+    {id:'resolved', label:'Resolved'}
+  ];
+  const PRIORITIES = [
+    {id:'low', label:'Low'},
+    {id:'medium', label:'Medium'},
+    {id:'high', label:'High'}
+  ];
+  const TAGS = ['Billing','Shipping','Return','Complaint','Product','General'];
+
+  const CATEGORIES = ['All','Electronics','Home','Apparel','Fitness','Beauty','Accessories'];
+  const catalogState = { qo:{category:'All', search:''}, order:{category:'All', search:''} };
+
+  const PRODUCTS = [
+    // Electronics
+    {id:'p1', name:'Wireless Earbuds', category:'Electronics', price:59, img:'https://placehold.co/96x96/2F6F6B/FFFFFF?text=WE'},
+    {id:'p2', name:'Bluetooth Speaker', category:'Electronics', price:45, img:'https://placehold.co/96x96/2F6F6B/FFFFFF?text=BS'},
+    {id:'p3', name:'Phone Charging Stand', category:'Electronics', price:19, img:'https://placehold.co/96x96/2F6F6B/FFFFFF?text=CS'},
+    {id:'p4', name:'Noise-Cancelling Headphones', category:'Electronics', price:129, img:'https://placehold.co/96x96/2F6F6B/FFFFFF?text=NH'},
+    {id:'p5', name:'Portable Power Bank', category:'Electronics', price:27, img:'https://placehold.co/96x96/2F6F6B/FFFFFF?text=PB'},
+    {id:'p6', name:'Smart Watch Band', category:'Electronics', price:24, img:'https://placehold.co/96x96/2F6F6B/FFFFFF?text=WB'},
+    // Home
+    {id:'p7', name:'Insulated Water Bottle', category:'Home', price:22, img:'https://placehold.co/96x96/4C7A5E/FFFFFF?text=WB'},
+    {id:'p8', name:'Ceramic Mug Set', category:'Home', price:18, img:'https://placehold.co/96x96/4C7A5E/FFFFFF?text=MS'},
+    {id:'p9', name:'Desk Lamp', category:'Home', price:32, img:'https://placehold.co/96x96/4C7A5E/FFFFFF?text=DL'},
+    {id:'p10', name:'Throw Blanket', category:'Home', price:38, img:'https://placehold.co/96x96/4C7A5E/FFFFFF?text=TB'},
+    {id:'p11', name:'Scented Candle Trio', category:'Home', price:26, img:'https://placehold.co/96x96/4C7A5E/FFFFFF?text=SC'},
+    {id:'p12', name:'Kitchen Knife Set', category:'Home', price:54, img:'https://placehold.co/96x96/4C7A5E/FFFFFF?text=KS'},
+    // Apparel
+    {id:'p13', name:'Trail Runner Jacket', category:'Apparel', price:89, img:'https://placehold.co/96x96/C6842A/FFFFFF?text=TJ'},
+    {id:'p14', name:'Everyday Tote Bag', category:'Apparel', price:34, img:'https://placehold.co/96x96/C6842A/FFFFFF?text=TB'},
+    {id:'p15', name:'Cotton Crew Socks 3-Pack', category:'Apparel', price:14, img:'https://placehold.co/96x96/C6842A/FFFFFF?text=CS'},
+    {id:'p16', name:'Fleece Pullover', category:'Apparel', price:58, img:'https://placehold.co/96x96/C6842A/FFFFFF?text=FP'},
+    {id:'p17', name:'Classic Baseball Cap', category:'Apparel', price:21, img:'https://placehold.co/96x96/C6842A/FFFFFF?text=BC'},
+    {id:'p18', name:'Rain Poncho', category:'Apparel', price:16, img:'https://placehold.co/96x96/C6842A/FFFFFF?text=RP'},
+    // Fitness
+    {id:'p19', name:'Yoga Mat', category:'Fitness', price:28, img:'https://placehold.co/96x96/B1442F/FFFFFF?text=YM'},
+    {id:'p20', name:'Resistance Bands Set', category:'Fitness', price:19, img:'https://placehold.co/96x96/B1442F/FFFFFF?text=RB'},
+    {id:'p21', name:'Foam Roller', category:'Fitness', price:24, img:'https://placehold.co/96x96/B1442F/FFFFFF?text=FR'},
+    {id:'p22', name:'Adjustable Dumbbell Pair', category:'Fitness', price:65, img:'https://placehold.co/96x96/B1442F/FFFFFF?text=DB'},
+    // Beauty
+    {id:'p23', name:'Facial Cleansing Brush', category:'Beauty', price:32, img:'https://placehold.co/96x96/5B6472/FFFFFF?text=CB'},
+    {id:'p24', name:'Travel Skincare Set', category:'Beauty', price:29, img:'https://placehold.co/96x96/5B6472/FFFFFF?text=SS'},
+    {id:'p25', name:'Bamboo Hairbrush', category:'Beauty', price:12, img:'https://placehold.co/96x96/5B6472/FFFFFF?text=HB'},
+    {id:'p26', name:'Aromatherapy Diffuser', category:'Beauty', price:36, img:'https://placehold.co/96x96/5B6472/FFFFFF?text=AD'},
+    // Accessories
+    {id:'p27', name:'Leather Wallet', category:'Accessories', price:42, img:'https://placehold.co/96x96/8A6D9C/FFFFFF?text=LW'},
+    {id:'p28', name:'Sunglasses Case', category:'Accessories', price:15, img:'https://placehold.co/96x96/8A6D9C/FFFFFF?text=SC'},
+    {id:'p29', name:'Keychain Multi-tool', category:'Accessories', price:18, img:'https://placehold.co/96x96/8A6D9C/FFFFFF?text=KM'},
+    {id:'p30', name:'Canvas Backpack', category:'Accessories', price:67, img:'https://placehold.co/96x96/8A6D9C/FFFFFF?text=CB'}
+  ];
+
+  let customers = [];
+  let statusFilter = 'all';
+  let tagFilter = null;
+  let searchTerm = '';
+  let activeId = null;
+  let draftStatus = 'new';
+  let draftPriority = 'medium';
+  let draftTags = [];
+  let draftOrderLines = [];
+  let quickOrderCustomerId = null;
+  let quickDraftLines = [];
+  let loaded = false;
+
+  const $ = (id) => document.getElementById(id);
+
+  function uid(){ return 'c_' + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+  function ticketNo(id){ return '#' + id.slice(2,8).toUpperCase(); }
+  function initials(name){
+    return name.trim().split(/\s+/).slice(0,2).map(w=>w[0]?.toUpperCase()||'').join('') || '?';
+  }
+  function timeAgo(ts){
+    const diff = Date.now() - ts;
+    const min = Math.floor(diff/60000);
+    if(min < 1) return 'just now';
+    if(min < 60) return min + 'm ago';
+    const hr = Math.floor(min/60);
+    if(hr < 24) return hr + 'h ago';
+    const d = Math.floor(hr/24);
+    if(d < 7) return d + 'd ago';
+    return new Date(ts).toLocaleDateString();
+  }
+  function fmtDateTime(ts){
+    return new Date(ts).toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  }
+
+  const SEED = [
+    {id:uid(), name:'Priya Natarajan', phone:'(415) 555-0142', email:'priya.n@example.com', order:'ORD-58211',
+     item:'Nimbus Blender Pro',
+     status:'escalated', priority:'high', tags:['Shipping','Complaint'],
+     summary:'Package marked delivered but never arrived. Second time this month.',
+     notes:[{agent:'Marisol', ts:Date.now()-3600e3*5, text:'Filed carrier trace. Customer wants refund if not found in 48h.'}],
+     orders:[], updated:Date.now()-3600e3*4},
+    {id:uid(), name:'Devon Wallace', phone:'(312) 555-0199', email:'dwallace@example.com', order:'ORD-58190',
+     item:'Trail Runner Jacket, size M',
+     status:'progress', priority:'medium', tags:['Billing'],
+     summary:'Charged twice for the same order, needs duplicate charge reversed.',
+     notes:[{agent:'Kai', ts:Date.now()-3600e3*20, text:'Confirmed duplicate in system. Refund submitted, 3-5 business days.'}],
+     orders:[], updated:Date.now()-3600e3*19},
+    {id:uid(), name:'Bea Ruiz', phone:'(212) 555-0173', email:'bea.ruiz@example.com', order:'ORD-58244',
+     item:'Loyalty program',
+     status:'new', priority:'low', tags:['General'],
+     summary:'Asking whether the loyalty points expire.',
+     notes:[], orders:[], updated:Date.now()-3600e3*1},
+    {id:uid(), name:'Tomasz Lindgren', phone:'(650) 555-0110', email:'t.lindgren@example.com', order:'ORD-57998',
+     item:'Jacket size exchange', address:'128 Birchwood Ln, Portland, OR 97205',
+     status:'resolved', priority:'low', tags:['Return'],
+     summary:'Wanted to return a wrong-size jacket.',
+     notes:[{agent:'Priya', ts:Date.now()-3600e3*30, text:'Return label sent and confirmed received. Refund issued.'}],
+     orders:[{id:'ORD-A1B2C3', ts:Date.now()-3600e3*27, agent:'Priya', status:'Shipped', address:'128 Birchwood Ln, Portland, OR 97205',
+       lines:[{name:'Trail Jacket, size L', qty:1, price:89, disc:10}], total:80.1}],
+     updated:Date.now()-3600e3*28}
+  ];
+
+  async function loadData(){
+    try{
+      const res = await window.storage.get('customers', true);
+      customers = res && res.value ? JSON.parse(res.value) : [];
+    }catch(e){
+      customers = [];
+    }
+    if(!customers.length){
+      customers = SEED;
+      await persist();
+    }
+    loaded = true;
+    renderAll();
+  }
+
+  async function persist(){
+    try{
+      await window.storage.set('customers', JSON.stringify(customers), true);
+      flash('Saved');
+    }catch(e){
+      flash('Save failed — check connection');
+    }
+  }
+
+  function flash(msg){
+    const el = $('saveFlash');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(flash._t);
+    flash._t = setTimeout(()=>el.classList.remove('show'), 1600);
+  }
+
+  function counts(){
+    const c = {new:0, progress:0, escalated:0, resolved:0};
+    customers.forEach(x => { if(c[x.status] !== undefined) c[x.status]++; });
+    return c;
+  }
+
+  function renderStats(){
+    const c = counts();
+    $('statRow').innerHTML = `
+      <div class="stat-pill"><span class="dot new"></span>Open <b>${c.new + c.progress}</b></div>
+      <div class="stat-pill"><span class="dot esc"></span>Escalated <b>${c.escalated}</b></div>
+      <div class="stat-pill"><span class="dot res"></span>Resolved <b>${c.resolved}</b></div>
+    `;
+  }
+
+  function renderQueue(){
+    const active = customers.filter(x => x.status==='escalated' || x.status==='new' || x.status==='progress')
+      .sort((a,b)=>{
+        const order = {high:0, medium:1, low:2};
+        return order[a.priority]-order[b.priority] || b.updated-a.updated;
+      });
+    const strip = $('queueStrip');
+    if(!active.length){
+      strip.innerHTML = '<div class="queue-empty">Queue is clear — no open tickets right now.</div>';
+      return;
+    }
+    strip.innerHTML = active.map(x => `
+      <div class="queue-chip p-${x.priority}" data-id="${x.id}">
+        <div class="queue-chip-name">${x.priority==='high' ? '<span class="dot esc" style="animation:pulse 1.4s infinite;"></span>' : ''}${escapeHtml(x.name)}</div>
+        <div class="queue-chip-meta">${ticketNo(x.id)} · ${STATUSES.find(s=>s.id===x.status).label}${x.item ? ' · '+escapeHtml(x.item) : ''}</div>
+      </div>
+    `).join('');
+    strip.querySelectorAll('.queue-chip').forEach(el => {
+      el.addEventListener('click', () => openDrawer(el.dataset.id));
+    });
+  }
+
+  function renderSidebar(){
+    const c = counts();
+    const total = customers.length;
+    const statusList = [{id:'all', label:'All tickets'}, ...STATUSES];
+    $('statusFilters').innerHTML = statusList.map(s => {
+      const n = s.id==='all' ? total : (c[s.id]||0);
+      return `<button class="filter-btn ${statusFilter===s.id?'active':''}" data-status="${s.id}">
+        <span>${s.label}</span><span class="filter-count">${n}</span>
+      </button>`;
+    }).join('');
+    $('statusFilters').querySelectorAll('[data-status]').forEach(b=>{
+      b.addEventListener('click', ()=>{ statusFilter = b.dataset.status; renderAll(); });
+    });
+
+    $('tagFilters').innerHTML = TAGS.map(t => `
+      <button class="tag-toggle ${tagFilter===t?'active':''}" data-tag="${t}">${t}</button>
+    `).join('');
+    $('tagFilters').querySelectorAll('[data-tag]').forEach(b=>{
+      b.addEventListener('click', ()=>{
+        tagFilter = tagFilter===b.dataset.tag ? null : b.dataset.tag;
+        renderAll();
+      });
+    });
+  }
+
+  function filteredList(){
+    return customers.filter(x=>{
+      if(statusFilter!=='all' && x.status!==statusFilter) return false;
+      if(tagFilter && !x.tags.includes(tagFilter)) return false;
+      if(searchTerm){
+        const s = searchTerm.toLowerCase();
+        const hay = (x.name+' '+x.phone+' '+x.order+' '+x.email+' '+(x.item||'')).toLowerCase();
+        if(!hay.includes(s)) return false;
+      }
+      return true;
+    }).sort((a,b)=>b.updated-a.updated);
+  }
+
+  function escapeHtml(s){
+    return (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function renderList(){
+    const list = filteredList();
+    $('listCount').textContent = list.length + (list.length===1 ? ' ticket' : ' tickets');
+    $('listTitle').textContent = statusFilter==='all' ? 'All customers' : STATUSES.find(s=>s.id===statusFilter).label;
+
+    if(!list.length){
+      $('cardList').innerHTML = `<div class="empty-state"><b>No matching tickets</b>Try a different filter or search term, or create a new ticket.</div>`;
+      return;
+    }
+
+    $('cardList').innerHTML = list.map(x => `
+      <div class="cust-card p-${x.priority}" data-id="${x.id}">
+        <div class="cust-avatar">${initials(x.name)}</div>
+        <div class="cust-main">
+          <div class="cust-name-row">
+            <span class="cust-name">${escapeHtml(x.name)}</span>
+            <span class="cust-id mono">${ticketNo(x.id)}</span>
+            <span class="badge status-${x.status}">${STATUSES.find(s=>s.id===x.status).label}</span>
+          </div>
+          <div class="cust-meta">
+            <span>${escapeHtml(x.phone||'—')}</span>
+            <span>${escapeHtml(x.order||'—')}</span>
+            ${x.item ? `<span class="cust-item">Re: ${escapeHtml(x.item)}</span>` : ''}
+          </div>
+          ${x.tags.length ? `<div class="cust-tags">${x.tags.map(t=>`<span class="tag">${t}</span>`).join('')}</div>` : ''}
+        </div>
+        <div class="cust-right">
+          <span class="cust-last">${timeAgo(x.updated)}</span>
+          <button type="button" class="quick-order-btn" data-order-for="${x.id}">+ Order</button>
+        </div>
+      </div>
+    `).join('');
+
+    $('cardList').querySelectorAll('.cust-card').forEach(el=>{
+      el.addEventListener('click', ()=> openDrawer(el.dataset.id));
+    });
+    $('cardList').querySelectorAll('.quick-order-btn').forEach(btn=>{
+      btn.addEventListener('click', (e)=>{
+        e.stopPropagation();
+        openQuickOrder(btn.dataset.orderFor);
+      });
+    });
+  }
+
+  function renderAll(){
+    if(!loaded) return;
+    renderStats();
+    renderQueue();
+    renderSidebar();
+    renderList();
+  }
+
+  /* ---------- Drawer / form ---------- */
+  function segRow(container, items, selected, prefix, onPick){
+    container.innerHTML = items.map(it => `
+      <button type="button" class="seg-btn sel-${it.id} ${selected.includes(it.id)?'on':''}" data-val="${it.id}">${it.label}</button>
+    `).join('');
+    container.querySelectorAll('button').forEach(b=>{
+      b.addEventListener('click', ()=> onPick(b.dataset.val));
+    });
+  }
+
+  function renderStatusSeg(){ segRow($('statusSeg'), STATUSES, [draftStatus], 'status', v=>{ draftStatus=v; renderStatusSeg(); }); }
+  function renderPrioritySeg(){ segRow($('prioritySeg'), PRIORITIES, [draftPriority], 'priority', v=>{ draftPriority=v; renderPrioritySeg(); }); }
+  function renderTagSeg(){
+    segRow($('tagSeg'), TAGS.map(t=>({id:t,label:t})), draftTags, 'tag', v=>{
+      draftTags = draftTags.includes(v) ? draftTags.filter(t=>t!==v) : [...draftTags, v];
+      renderTagSeg();
+    });
+  }
+
+  function renderTimeline(customer){
+    const notes = customer.notes || [];
+    if(!notes.length){
+      $('timeline').innerHTML = '<div class="note-empty">No interactions logged yet.</div>';
+      return;
+    }
+    $('timeline').innerHTML = notes.slice().reverse().map(n => `
+      <div class="note-item">
+        <div class="note-head"><span class="note-agent">${escapeHtml(n.agent||'Unknown agent')}</span><span>${fmtDateTime(n.ts)}</span></div>
+        <div class="note-body">${escapeHtml(n.text)}</div>
+      </div>
+    `).join('');
+  }
+
+  function orderId(){ return 'ORD-' + Date.now().toString(36).toUpperCase().slice(-6); }
+  function money(n){ return '$' + (Math.round(n*100)/100).toFixed(2); }
+
+  function renderCategoryChips(chipsId, prefix, doRenderFn){
+    $(chipsId).innerHTML = CATEGORIES.map(c => `
+      <button type="button" class="tag-toggle cat-chip ${catalogState[prefix].category===c?'active':''}" data-cat="${c}">${c}</button>
+    `).join('');
+    $(chipsId).querySelectorAll('.cat-chip').forEach(b=>{
+      b.addEventListener('click', ()=>{
+        catalogState[prefix].category = b.dataset.cat;
+        renderCategoryChips(chipsId, prefix, doRenderFn);
+        doRenderFn();
+      });
+    });
+  }
+
+  function renderProductGrid(containerId, prefix, lines, rerenderDraftFn){
+    const st = catalogState[prefix];
+    const list = PRODUCTS.filter(p=>{
+      if(st.category!=='All' && p.category!==st.category) return false;
+      if(st.search && !p.name.toLowerCase().includes(st.search.toLowerCase())) return false;
+      return true;
+    });
+    $(containerId).innerHTML = list.length ? list.map(p => `
+      <button type="button" class="product-tile" data-id="${p.id}" title="Add ${escapeHtml(p.name)}">
+        <img src="${p.img}" alt="${escapeHtml(p.name)}" loading="lazy">
+        <div class="pt-name">${escapeHtml(p.name)}</div>
+        <div class="pt-price mono">${money(p.price)}</div>
+      </button>
+    `).join('') : '<div class="catalog-empty">No items match.</div>';
+    $(containerId).querySelectorAll('.product-tile').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        const p = PRODUCTS.find(x=>x.id===btn.dataset.id);
+        const qtyInputId = prefix==='order' ? 'ol_qtyPerTap' : 'qo_qtyPerTap';
+        const addQty = Math.max(1, parseInt($(qtyInputId).value, 10) || 1);
+        const existing = lines.find(l=>l.name===p.name && l.price===p.price);
+        if(existing) existing.qty += addQty;
+        else lines.push({name:p.name, qty:addQty, price:p.price, disc:0});
+        rerenderDraftFn();
+      });
+    });
+  }
+
+  function setupCatalog(prefix, lines, rerenderDraftFn){
+    catalogState[prefix] = {category:'All', search:''};
+    $(prefix+'CatalogSearch').value = '';
+    const doRender = () => renderProductGrid(prefix+'ProductGrid', prefix, lines, rerenderDraftFn);
+    renderCategoryChips(prefix+'CategoryFilters', prefix, doRender);
+    doRender();
+    $(prefix+'CatalogSearch').oninput = (e) => {
+      catalogState[prefix].search = e.target.value;
+      doRender();
+    };
+  }
+
+  function lineTotal(l){ return l.qty * l.price * (1 - (l.disc||0)/100); }
+
+  function renderLineItems(containerId, lines, totalId, placeBtnId, rerenderFn){
+    const total = lines.reduce((s,l)=> s + lineTotal(l), 0);
+    $(totalId).textContent = money(total);
+    $(placeBtnId).disabled = lines.length === 0;
+    if(!lines.length){
+      $(containerId).innerHTML = '';
+      return;
+    }
+    $(containerId).innerHTML = lines.map((l,i)=>`
+      <div class="draft-line-item">
+        <div class="dl-top">
+          <span class="dl-name">${escapeHtml(l.name)}</span>
+          <button type="button" class="draft-line-remove" data-idx="${i}">&#10005;</button>
+        </div>
+        <div class="dl-controls">
+          <span class="dl-meta">${l.qty} × ${money(l.price)}</span>
+          <label class="dl-disc-label">Disc %
+            <input type="number" class="dl-disc-input" data-idx="${i}" min="0" max="100" step="1" value="${l.disc||0}">
+          </label>
+          <span class="dl-line-total mono">${money(lineTotal(l))}</span>
+        </div>
+      </div>
+    `).join('');
+    $(containerId).querySelectorAll('.draft-line-remove').forEach(b=>{
+      b.addEventListener('click', ()=>{
+        lines.splice(Number(b.dataset.idx), 1);
+        rerenderFn();
+      });
+    });
+    $(containerId).querySelectorAll('.dl-disc-input').forEach(inp=>{
+      inp.addEventListener('change', ()=>{
+        const idx = Number(inp.dataset.idx);
+        let v = parseFloat(inp.value);
+        if(isNaN(v) || v<0) v = 0;
+        if(v>100) v = 100;
+        lines[idx].disc = v;
+        rerenderFn();
+      });
+    });
+  }
+
+  function renderDraftLines(){
+    renderLineItems('draftLines', draftOrderLines, 'orderSubtotal', 'placeOrderBtn', renderDraftLines);
+  }
+
+  function renderOrderHistory(customer){
+    const orders = customer.orders || [];
+    if(!orders.length){
+      $('orderHistory').innerHTML = '<div class="order-empty">No orders placed yet.</div>';
+      return;
+    }
+    const ORDER_STATUSES = ['Placed','Processing','Shipped','Delivered','Cancelled'];
+    $('orderHistory').innerHTML = orders.slice().reverse().map(o => `
+      <div class="order-card" data-order="${o.id}">
+        <div class="order-head">
+          <span class="order-id">${o.id}</span>
+          <span>${fmtDateTime(o.ts)} · ${escapeHtml(o.agent||'Unassigned agent')}</span>
+        </div>
+        <div class="order-lines-list">
+          ${o.lines.map(l=>`<div><span>${escapeHtml(l.name)}${l.disc?` (−${l.disc}%)`:''}</span><span class="oi-meta">${l.qty} × ${money(l.price)} = ${money(lineTotal(l))}</span></div>`).join('')}
+        </div>
+        ${o.address ? `<div class="order-address">Ship to: ${escapeHtml(o.address)}</div>` : ''}
+        <div class="order-foot">
+          <select class="order-status-select" data-order="${o.id}">
+            ${ORDER_STATUSES.map(s=>`<option value="${s}" ${s===o.status?'selected':''}>${s}</option>`).join('')}
+          </select>
+          <span class="order-total">${money(o.total)}</span>
+        </div>
+      </div>
+    `).join('');
+    $('orderHistory').querySelectorAll('.order-status-select').forEach(sel=>{
+      sel.addEventListener('change', ()=> updateOrderStatus(sel.dataset.order, sel.value));
+    });
+  }
+
+  async function updateOrderStatus(orderIdVal, newStatus){
+    if(!activeId) return;
+    const idx = customers.findIndex(x=>x.id===activeId);
+    const ord = customers[idx].orders.find(o=>o.id===orderIdVal);
+    if(!ord) return;
+    ord.status = newStatus;
+    customers[idx].updated = Date.now();
+    await persist();
+    renderAll();
+  }
+
+  async function placeOrder(){
+    if(!activeId || !draftOrderLines.length) return;
+    const address = $('orderAddress').value.trim();
+    if(!address){ $('orderAddress').focus(); return; }
+    const agent = $('agentInput').value.trim() || 'Unassigned agent';
+    const total = draftOrderLines.reduce((s,l)=>s + lineTotal(l), 0);
+    const order = {id: orderId(), ts: Date.now(), agent, status:'Placed', lines: draftOrderLines, address, total};
+    const idx = customers.findIndex(x=>x.id===activeId);
+    customers[idx].orders = customers[idx].orders || [];
+    customers[idx].orders.push(order);
+    customers[idx].address = address;
+    customers[idx].notes = customers[idx].notes || [];
+    customers[idx].notes.push({agent, ts: Date.now(), text: `Order placed: ${order.id} (${money(total)})`});
+    customers[idx].updated = Date.now();
+    draftOrderLines = [];
+    await persist();
+    renderDraftLines();
+    renderOrderHistory(customers[idx]);
+    renderTimeline(customers[idx]);
+    renderAll();
+    flash('Order placed');
+  }
+
+  function openQuickOrder(id){
+    quickOrderCustomerId = id || null;
+    quickDraftLines = [];
+    const c = id ? customers.find(x=>x.id===id) : null;
+    $('qoCustNameInput').value = c ? c.name : '';
+    $('qoCustPhoneInput').value = c ? c.phone : '';
+    $('qoCustMeta').textContent = c
+      ? (ticketNo(c.id) + (c.item ? ' · Re: '+c.item : ''))
+      : 'New caller — this creates a customer record';
+    $('qo_qtyPerTap').value = 1;
+    $('qoAddress').value = c ? (c.address||'') : '';
+    setupCatalog('qo', quickDraftLines, renderQuickDraftLines);
+    renderQuickDraftLines();
+    $('qoOverlay').classList.add('open');
+    $('qoModal').classList.add('open');
+    $('qoCustNameInput').focus();
+  }
+
+  function closeQuickOrder(){
+    $('qoOverlay').classList.remove('open');
+    $('qoModal').classList.remove('open');
+    quickOrderCustomerId = null;
+  }
+
+  function renderQuickDraftLines(){
+    renderLineItems('qoDraftLines', quickDraftLines, 'qoSubtotal', 'qoPlaceBtn', renderQuickDraftLines);
+  }
+
+  async function placeQuickOrder(){
+    const name = $('qoCustNameInput').value.trim();
+    if(!name){ $('qoCustNameInput').focus(); return; }
+    if(!quickDraftLines.length) return;
+    const address = $('qoAddress').value.trim();
+    if(!address){ $('qoAddress').focus(); return; }
+    const phone = $('qoCustPhoneInput').value.trim();
+    const agent = $('agentInput').value.trim() || 'Unassigned agent';
+    const total = quickDraftLines.reduce((s,l)=>s + lineTotal(l), 0);
+    const order = {id: orderId(), ts: Date.now(), agent, status:'Placed', lines: quickDraftLines, address, total};
+
+    let idx, isNewCustomer = false;
+    if(quickOrderCustomerId){
+      idx = customers.findIndex(x=>x.id===quickOrderCustomerId);
+      if(name) customers[idx].name = name;
+      if(phone) customers[idx].phone = phone;
+    } else {
+      isNewCustomer = true;
+      const itemSummary = quickDraftLines.map(l=>l.name).join(', ');
+      const rec = {
+        id: uid(), name, phone, email:'', order:'', item:itemSummary,
+        status:'new', priority:'medium', tags:[],
+        summary:`Called in and placed an order for: ${itemSummary}.`,
+        notes:[], orders:[], updated:Date.now()
+      };
+      customers.unshift(rec);
+      idx = 0;
+      quickOrderCustomerId = rec.id;
+    }
+    customers[idx].orders = customers[idx].orders || [];
+    customers[idx].orders.push(order);
+    customers[idx].address = address;
+    customers[idx].notes = customers[idx].notes || [];
+    customers[idx].notes.push({agent, ts: Date.now(), text: `Order placed: ${order.id} (${money(total)})`});
+    customers[idx].updated = Date.now();
+    await persist();
+    closeQuickOrder();
+    renderAll();
+    flash(isNewCustomer ? 'New customer added & order placed' : 'Order placed');
+  }
+
+  function openDrawer(id){
+    activeId = id;
+    const isNew = !id;
+    const c = id ? customers.find(x=>x.id===id) : null;
+
+    $('drawerTitle').textContent = isNew ? 'New ticket' : ticketNo(c.id) + ' · ' + c.name;
+    $('f_name').value = c ? c.name : '';
+    $('f_phone').value = c ? c.phone : '';
+    $('f_email').value = c ? c.email : '';
+    $('f_order').value = c ? c.order : '';
+    $('f_item').value = c ? (c.item||'') : '';
+    $('f_summary').value = c ? c.summary : '';
+    draftStatus = c ? c.status : 'new';
+    draftPriority = c ? c.priority : 'medium';
+    draftTags = c ? [...c.tags] : [];
+    renderStatusSeg(); renderPrioritySeg(); renderTagSeg();
+
+    $('notesSection').style.display = isNew ? 'none' : 'block';
+    $('ordersSection').style.display = isNew ? 'none' : 'block';
+    $('deleteBtn').style.display = isNew ? 'none' : 'block';
+    if(!isNew){
+      renderTimeline(c);
+      draftOrderLines = [];
+      $('ol_qtyPerTap').value = 1;
+      $('orderAddress').value = c.address || '';
+      setupCatalog('order', draftOrderLines, renderDraftLines);
+      renderDraftLines();
+      renderOrderHistory(c);
+    }
+    $('newNoteText').value = '';
+    $('saveNote').textContent = '';
+
+    $('overlay').classList.add('open');
+    $('drawer').classList.add('open');
+    $('f_name').focus();
+  }
+
+  function closeDrawer(){
+    $('overlay').classList.remove('open');
+    $('drawer').classList.remove('open');
+    activeId = null;
+  }
+
+  async function saveDraft(){
+    const name = $('f_name').value.trim();
+    if(!name){
+      $('saveNote').textContent = 'Name is required';
+      $('saveNote').style.color = 'var(--rust)';
+      $('f_name').focus();
+      return;
+    }
+    const payload = {
+      name,
+      phone: $('f_phone').value.trim(),
+      email: $('f_email').value.trim(),
+      order: $('f_order').value.trim(),
+      item: $('f_item').value.trim(),
+      summary: $('f_summary').value.trim(),
+      status: draftStatus,
+      priority: draftPriority,
+      tags: draftTags,
+      updated: Date.now()
+    };
+    if(activeId){
+      const idx = customers.findIndex(x=>x.id===activeId);
+      customers[idx] = {...customers[idx], ...payload};
+    }else{
+      const rec = {id: uid(), notes: [], orders: [], ...payload};
+      customers.unshift(rec);
+      activeId = rec.id;
+    }
+    await persist();
+    renderAll();
+    $('saveNote').style.color = 'var(--text-muted)';
+    $('saveNote').textContent = 'Saved just now';
+    $('drawerTitle').textContent = ticketNo(activeId) + ' · ' + name;
+    $('notesSection').style.display = 'block';
+    $('ordersSection').style.display = 'block';
+    $('deleteBtn').style.display = 'block';
+    const savedCust = customers.find(x=>x.id===activeId);
+    renderTimeline(savedCust);
+    renderOrderHistory(savedCust);
+  }
+
+  async function addNote(){
+    if(!activeId) return;
+    const text = $('newNoteText').value.trim();
+    if(!text) return;
+    const agent = $('agentInput').value.trim() || 'Unassigned agent';
+    const idx = customers.findIndex(x=>x.id===activeId);
+    customers[idx].notes.push({agent, ts: Date.now(), text});
+    customers[idx].updated = Date.now();
+    await persist();
+    renderTimeline(customers[idx]);
+    renderAll();
+    $('newNoteText').value = '';
+  }
+
+  async function deleteTicket(){
+    if(!activeId) return;
+    if(!confirm('Delete this ticket? This cannot be undone.')) return;
+    customers = customers.filter(x=>x.id!==activeId);
+    await persist();
+    closeDrawer();
+    renderAll();
+  }
+
+  /* ---------- Wire up ---------- */
+  $('newBtn').addEventListener('click', ()=> openDrawer(null));
+  $('newOrderBtn').addEventListener('click', ()=> openQuickOrder(null));
+  $('closeBtn').addEventListener('click', closeDrawer);
+  $('overlay').addEventListener('click', closeDrawer);
+  $('saveBtn').addEventListener('click', saveDraft);
+  $('addNoteBtn').addEventListener('click', addNote);
+  $('placeOrderBtn').addEventListener('click', placeOrder);
+  $('deleteBtn').addEventListener('click', deleteTicket);
+  $('qoCloseBtn').addEventListener('click', closeQuickOrder);
+  $('qoOverlay').addEventListener('click', closeQuickOrder);
+  $('qoPlaceBtn').addEventListener('click', placeQuickOrder);
+  $('searchInput').addEventListener('input', (e)=>{ searchTerm = e.target.value; renderList(); });
+  document.addEventListener('keydown', (e)=>{ if(e.key==='Escape'){ closeDrawer(); closeQuickOrder(); } });
+
+  loadData();
+})();
+</script>
+</body>
+</html>
